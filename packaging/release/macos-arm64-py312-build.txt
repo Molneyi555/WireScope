@@ -1,0 +1,30 @@
+# macOS ARM64, Python 3.12: reviewed local build dependency resolution, 2026-12-25.
+# Official PyPI wheel hashes; install only into a new build environment with --require-hashes.
+altgraph==0.17.5 \
+    --hash=sha256:c87b395dd12fabde9c99573a9749d67da8d29ef9de0125c7f536699b4a9bc9e7 \
+    --hash=sha256:f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597
+macholib==1.16.4 \
+    --hash=sha256:da1a3fa8266e30f0ce7e97c6a54eefaae8edd1e5f86f3eb8b95457cae90265ea \
+    --hash=sha256:f408c93ab2e995cd2c46e34fe328b130404be143469e41bc366c807448979362
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
+    --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
+pyinstaller==6.17.0 \
+    --hash=sha256:060b122e43e7c0b23e759a4153be34bd70914135ab955bb18a67181e0dca85a2 \
+    --hash=sha256:2a147b83cdebb07855bd5a663600891550062373a2ca375c58eacead33741a27 \
+    --hash=sha256:3c92a335e338170df7e615f75279cfeea97ade89e6dd7694943c8c185460f7b7 \
+    --hash=sha256:4e446b8030c6e5a2f712e3f82011ecf6c7ead86008357b0d23a0ec4bcde31dac \
+    --hash=sha256:89c0d18ba8b62c6607abd8cf2299ae5ffa5c36d8c47f39608ce8c3f357f6099f \
+    --hash=sha256:97f4c1942f7b4cd73f9e38b49cc8f5f8a6fbb44922cb60dd3073a189b77ee1ae \
+    --hash=sha256:aa9fd87aaa28239c6f0d0210114029bd03f8cac316a90bab071a5092d7c85ad7 \
+    --hash=sha256:b019940dbf7a01489d6b26f9fb97db74b504e0a757010f7ad078675befc85a82 \
+    --hash=sha256:be372bd911392b88277e510940ac32a5c2a6ce4b8d00a311c78fa443f4f27313 \
+    --hash=sha256:cd213d1a545c97dfe4a3c40e8213ff7c5127fc115c49229f27a3fa541503444b \
+    --hash=sha256:ce0be227a037fd4be672226db709088565484f597d6b230bceec19850fdd4c85 \
+    --hash=sha256:f8cfbbfa6708e54fb936df6dd6eafaf133e84efb0d2fe25b91cfeefa793c4ca4
+pyinstaller-hooks-contrib==2026.11 \
+    --hash=sha256:20709535dc4e30d19b1767097ce622f40e12c3112b88d084a1289d01f1183f1b \
+    --hash=sha256:f7e95f6fccc8a7120464fb3cd2bcaad8e89009665290cedb1e72231fc0314de8
+setuptools==84.2.1 \
+    --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
+    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2

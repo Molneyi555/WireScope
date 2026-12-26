@@ -1,0 +1,136 @@
+{
+  "findings": [
+    {
+      "code": "large-resources",
+      "recommendation": "Compress, resize, lazy-load, or split large assets.",
+      "severity": "warning",
+      "title": "1 resources exceed 1 MB"
+    },
+    {
+      "code": "slow-requests",
+      "recommendation": "Reduce server latency, connection setup, or resource size; prioritize critical resources.",
+      "severity": "warning",
+      "title": "1 requests take at least one second"
+    },
+    {
+      "code": "request-errors",
+      "recommendation": "Inspect the failed-request table and fix broken dependencies or blocked resources.",
+      "severity": "warning",
+      "title": "1 requests failed or returned HTTP errors"
+    },
+    {
+      "code": "duplicate-requests",
+      "recommendation": "Deduplicate application fetches and verify caching headers.",
+      "severity": "info",
+      "title": "1 duplicate network requests"
+    }
+  ],
+  "privacy_example": {
+    "domain": "shop.example.test",
+    "private_ip": "192.0.2.10",
+    "private_path": "/app.js",
+    "share_safe_ip": "[REDACTED]",
+    "share_safe_path": "[REDACTED]"
+  },
+  "requests": [
+    {
+      "domain": "shop.example.test",
+      "duration_ms": 115.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "1",
+      "offset_ms": 0.0,
+      "resource_type": "Document",
+      "status": 200,
+      "transfer_bytes": 18400
+    },
+    {
+      "domain": "shop.example.test",
+      "duration_ms": 75.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "2",
+      "offset_ms": 120.0,
+      "resource_type": "Stylesheet",
+      "status": 200,
+      "transfer_bytes": 12500
+    },
+    {
+      "domain": "shop.example.test",
+      "duration_ms": 530.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "3",
+      "offset_ms": 125.0,
+      "resource_type": "Script",
+      "status": 200,
+      "transfer_bytes": 465000
+    },
+    {
+      "domain": "cdn.example.net",
+      "duration_ms": 1480.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "4",
+      "offset_ms": 145.0,
+      "resource_type": "Image",
+      "status": 200,
+      "transfer_bytes": 1800000
+    },
+    {
+      "domain": "cdn.example.net",
+      "duration_ms": 420.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "8",
+      "offset_ms": 182.0,
+      "resource_type": "Script",
+      "status": 503,
+      "transfer_bytes": 540
+    },
+    {
+      "domain": "shop.example.test",
+      "duration_ms": 240.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "5",
+      "offset_ms": 670.0,
+      "resource_type": "Fetch",
+      "status": 200,
+      "transfer_bytes": 24000
+    },
+    {
+      "domain": "shop.example.test",
+      "duration_ms": 220.0,
+      "failed": false,
+      "from_cache": false,
+      "id": "6",
+      "offset_ms": 960.0,
+      "resource_type": "Fetch",
+      "status": 200,
+      "transfer_bytes": 24000
+    },
+    {
+      "domain": "shop.example.test",
+      "duration_ms": 14.0,
+      "failed": false,
+      "from_cache": true,
+      "id": "7",
+      "offset_ms": 1160.0,
+      "resource_type": "Image",
+      "status": 200,
+      "transfer_bytes": 0
+    }
+  ],
+  "schema_version": 1,
+  "source": "synthetic-demo",
+  "summary": {
+    "cached": 1,
+    "domains": 2,
+    "duplicate_requests": 1,
+    "http_errors": 1,
+    "page_span_ms": 1625.0,
+    "requests": 8,
+    "transfer_bytes": 2344440
+  }
+}

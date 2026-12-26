@@ -5,7 +5,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Do not attach private HAR, PCAP, JSONL, tokens, cookies, or unredacted URLs.
+      value: Do not attach raw HAR, PCAP, JSONL, databases, tokens, cookies, unredacted URLs, or personal identifiers. Prefer the invented demo from docs/SAFE-REPRODUCTION.md. Inspect all error text and screenshots before posting.
   - type: input
     id: version
     attributes:
@@ -20,9 +20,16 @@ body:
     validations:
       required: true
   - type: textarea
+    id: capabilities
+    attributes:
+      label: Capabilities (optional)
+      description: Report only relevant availability flags from doctor; do not paste raw output.
+      render: json
+  - type: textarea
     id: steps
     attributes:
-      label: Reproduction steps
+      label: Reproduction steps with invented input
+      description: Include the exact command and demo snapshot version or a minimal synthetic structure.
     validations:
       required: true
   - type: textarea
@@ -31,4 +38,9 @@ body:
       label: Expected and actual behavior
     validations:
       required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Parser warnings or other evidence
+      description: Include exact errors and warnings, but remove personal paths, hostnames, addresses, and secrets.
 

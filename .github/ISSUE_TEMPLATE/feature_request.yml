@@ -3,6 +3,9 @@ description: Propose a focused improvement
 title: "[Feature]: "
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: Do not include raw recordings, credentials, personal identifiers, or sensitive screenshots. Describe the workflow using invented data and state testable success criteria.
   - type: textarea
     id: problem
     attributes:
@@ -16,9 +19,28 @@ body:
       label: Proposed behavior
     validations:
       required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and success criteria
+      description: What invented example and observable result would show that this feature works?
+    validations:
+      required: true
   - type: dropdown
     id: privilege
     attributes:
       label: Does this require elevated privileges?
-      options: [No, Maybe, Yes]
-
+      options:
+        - "No"
+        - Maybe
+        - "Yes"
+  - type: dropdown
+    id: privacy
+    attributes:
+      label: Could this collect additional sensitive data?
+      options:
+        - "No"
+        - Maybe
+        - "Yes"
+    validations:
+      required: true

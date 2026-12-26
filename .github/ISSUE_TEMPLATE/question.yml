@@ -1,0 +1,27 @@
+name: Usage question
+description: Ask how to use WireScope using a synthetic example
+title: "[Question]: "
+body:
+  - type: markdown
+    attributes:
+      value: Do not post raw HAR, PCAP, JSONL, databases, credentials, personal identifiers or sensitive screenshots. See docs/QUICKSTART.md, docs/TROUBLESHOOTING.md and docs/SAFE-REPRODUCTION.md first.
+  - type: input
+    id: version
+    attributes:
+      label: WireScope version, OS and Python
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Goal and specific question
+      description: Describe the outcome you want; use an invented example.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: Commands and observations so far
+      description: Give only the relevant sanitized commands/error messages; don't paste raw diagnostics.
+    validations:
+      required: true
