@@ -9,7 +9,7 @@ from wirescope.har import _rows, iter_har_rows, load_har
 
 
 def row(i):
-    return {"request": {"method": "GET", "url": "https://example.invalid/a?token=private"},
+    return {"request": {"method": "GET", "url": "https://example.invalid/a?token=WS_HAR_SECRET_CANARY_71F2"},
             "response": {"status": 200, "bodySize": 0 if i == 0 else -1},
             "startedDateTime": "2026-03-01T00:00:00Z", "time": i}
 
@@ -24,8 +24,8 @@ class HARRawLifetime(unittest.TestCase):
         self.assertIsNone(rows[0])
         self.assertIsNotNone(rows[1])
         self.assertIs(raw, head)
-        self.assertEqual(raw["request"]["url"], "https://example.invalid/a?token=private")
-        self.assertNotIn("private", output["url"])
+        self.assertEqual(raw["request"]["url"], "https://example.invalid/a?token=WS_HAR_SECRET_CANARY_71F2")
+        self.assertNotIn("WS_HAR_SECRET_CANARY_71F2", output["url"])
         self.assertEqual([x["source_index"] for _, x in iterator], [2, 3])
         self.assertEqual(rows, [None] * 3)
         self.assertEqual(head["response"]["bodySize"], 0)
@@ -46,7 +46,7 @@ class HARRawLifetime(unittest.TestCase):
             evidence = report["summary"]["har_timing"]["response_evidence"]["body_bytes"]
             self.assertEqual(evidence, {"reported": 1, "unavailable": 1,
                                         "observed_sum": 0, "complete_total": None})
-            self.assertNotIn("private", json.dumps(report))
+            self.assertNotIn("WS_HAR_SECRET_CANARY_71F2", json.dumps(report))
             self.assertEqual(json.loads(file.read_text())["log"]["entries"], entries)
 
     def test_load_path_releases_owned_slots_but_keeps_referenced_cache(self):
