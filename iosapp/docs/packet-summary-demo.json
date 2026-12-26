@@ -1,0 +1,25 @@
+{
+  "clock_coverage": {
+    "estimated_wall_time": 0,
+    "not_normalized_by_preview": 0,
+    "unknown_wall_time": 0,
+    "wall_time": 3
+  },
+  "container": "pcapng-1.0",
+  "counts": {
+    "declared": 3,
+    "decoded": 3,
+    "not_decoded": 0
+  },
+  "header_coverage": {
+    "capture_truncated_header_only_records": 0,
+    "capture_truncated_records": 1,
+    "headers_decoded_records": 2,
+    "other_header_status_records": 1
+  },
+  "http_requests": null,
+  "kind": "wirescope-sdk-packet-review",
+  "owning_processes": null,
+  "schema_version": 1,
+  "status": "complete"
+}

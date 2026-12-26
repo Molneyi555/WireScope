@@ -6,7 +6,7 @@ import ssl
 import statistics
 import time
 import urllib.request
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from .macos import CommandError, run_command
 from .models import ProbeResult, utc_now
@@ -14,9 +14,15 @@ from .redact import safe_error
 
 
 def ping_probe(host: str, count: int = 5) -> ProbeResult:
+    if not 1 <= count <= 20:
+        raise ValueError("ping count must be between 1 and 20")
     started = time.monotonic()
     try:
-        output = run_command(["/sbin/ping", "-n", "-c", str(count), "-W", "1000", host], timeout=max(5, count * 2))
+        output = run_command(
+            ["/sbin/ping", "-n", "-c", str(count), "-W", "1000", host],
+            timeout=max(5, count * 2),
+            valid_returncodes=(0, 1),
+        )
     except CommandError as exc:
         return ProbeResult(target=host, ok=False, duration_ms=(time.monotonic() - started) * 1000, error=safe_error(str(exc)))
     loss_match = re.search(r"([\d.]+)% packet loss", output)
@@ -33,23 +39,28 @@ def ping_probe(host: str, count: int = 5) -> ProbeResult:
         )
     return ProbeResult(
         target=host,
-        ok=details.get("packet_loss_percent") != 100.0,
+        ok=loss_match is not None and details["packet_loss_percent"] < 100.0 and stats_match is not None,
         duration_ms=(time.monotonic() - started) * 1000,
         details=details,
+        error=None if loss_match and stats_match else "Ping output did not contain usable measurements.",
     )
 
 
 def dns_probe(domain: str, attempts: int = 3) -> ProbeResult:
+    if not 1 <= attempts <= 20:
+        raise ValueError("DNS attempts must be between 1 and 20")
     timings: List[float] = []
-    addresses = set()
+    addresses: Set[str] = set()
     try:
         for _ in range(attempts):
             started = time.monotonic()
             results = socket.getaddrinfo(domain, 443, type=socket.SOCK_STREAM)
             timings.append((time.monotonic() - started) * 1000)
-            addresses.update(result[4][0] for result in results)
+            addresses.update(str(result[4][0]) for result in results)
     except OSError as exc:
         return ProbeResult(target=domain, ok=False, error=safe_error(str(exc)), details={"samples_ms": timings})
+    if not addresses:
+        return ProbeResult(target=domain, ok=False, error="The system resolver returned no addresses.")
     return ProbeResult(
         target=domain,
         ok=True,
@@ -73,7 +84,7 @@ def tls_probe(domain: str, port: int = 443, timeout: float = 5.0) -> ProbeResult
             with context.wrap_socket(raw, server_hostname=domain) as secured:
                 finished = time.monotonic()
                 cipher = secured.cipher()
-                certificate = secured.getpeercert()
+                certificate: Dict[str, Any] = secured.getpeercert() or {}
                 details = {
                     "tcp_ms": round((connected - started) * 1000, 2),
                     "tls_ms": round((finished - connected) * 1000, 2),

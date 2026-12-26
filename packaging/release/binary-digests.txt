@@ -1,0 +1,2 @@
+fe42245b82ead3522f7d3f10013afbcbefa7fe0c593d364dbe247d4ae55b797d  macapp/Assets/WireScope.icns
+f3282073cc4d0716df2863bcf38a6c7d5178436820f84345045f33b66d8970fe  macapp/Assets/WireScopeIcon.png

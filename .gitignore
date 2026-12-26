@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 dist/
 build/
+.build/
+.swiftpm/
 .DS_Store
 work/
 outputs/
@@ -17,3 +19,12 @@ wirescope-live-*.json
 *-report.html
 analysis.json
 requests.csv
+
+# Private local sessions and SQLite sidecars
+*.wsdb
+*.wsdb-wal
+*.wsdb-shm
+*.wsdb-journal
+*.wsbaseline
+.env
+.env.local

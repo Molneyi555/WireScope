@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .macos import CommandError, MacOSAdapter, parse_routes, run_command
+from .evidence import connection_groups, diagnostic_result
 from .models import utc_now
 from .quality import quality_report
 from .redact import safe_error
@@ -222,7 +223,7 @@ def inspect_tls(domain: str, port: int = 443, timeout: float = 5.0) -> Dict[str,
             peer = raw.getpeername()
             with context.wrap_socket(raw, server_hostname=domain) as secured:
                 finished = time.monotonic()
-                certificate = secured.getpeercert()
+                certificate: Dict[str, Any] = secured.getpeercert() or {}
                 cipher = secured.cipher()
                 expires_raw = certificate.get("notAfter")
                 expires_at = ssl.cert_time_to_seconds(expires_raw) if expires_raw else None
@@ -269,7 +270,11 @@ def trace_route(target: str, max_hops: int = 20, wait: float = 1.0) -> Dict[str,
     started = time.monotonic()
     command = ["/usr/sbin/traceroute", "-n", "-m", str(max_hops), "-w", str(wait), target]
     try:
-        output = run_command(command, timeout=max(10, max_hops * wait * 4))
+        output = run_command(
+            command,
+            timeout=max(10, max_hops * wait * 4),
+            valid_returncodes=(0, 1),
+        )
         error = None
     except CommandError as exc:
         output = ""
@@ -441,3 +446,233 @@ def diagnose(adapter: MacOSAdapter, active: bool = False, host: str = "1.1.1.1",
         "findings": [item.to_dict() for item in findings],
         "active_quality": active_report,
     }
+
+
+GUIDED_DIAGNOSTIC_SCENARIOS = (
+    "slow-internet",
+    "connection-loss",
+    "app-network",
+    "vpn-bypass",
+    "dns-problems",
+    "site-unavailable",
+    "unusual-activity",
+)
+
+
+def guided_diagnose(
+    adapter: MacOSAdapter,
+    scenario: str,
+    *,
+    active: bool = False,
+    host: str = "1.1.1.1",
+    domain: str = "example.com",
+) -> Dict[str, Any]:
+    if scenario not in GUIDED_DIAGNOSTIC_SCENARIOS:
+        raise ValueError(f"unsupported diagnostic scenario: {scenario}")
+
+    from .network_check import build_network_check
+
+    check = build_network_check(adapter, active=active, host=host, domain=domain)
+    summary = check["summary"]
+    evidence = [
+        {
+            "type": "passive_network_summary",
+            "status": check["status"],
+            "value": summary,
+            "evidence_ids": [],
+        }
+    ]
+    limitations = [
+        "encrypted_payloads_not_visible",
+        "public_egress_not_observed_without_active_probe",
+    ]
+
+    if scenario == "connection-loss":
+        if any(item["sensor"] in ("interfaces", "routes") for item in check["sensor_errors"]):
+            return diagnostic_result(
+                scenario=scenario, status="unknown", confidence=None,
+                answer="Network path sensors are unavailable, so connectivity cannot be evaluated.",
+                evidence=evidence + check["issues"], limitations=limitations + ["network_path_sensor_unavailable"],
+                remediation="Run wirescope doctor to inspect local capabilities.",
+            )
+        if check["status"] == "error":
+            return diagnostic_result(
+                scenario=scenario,
+                status="attention",
+                answer="No usable network path is currently visible.",
+                confidence=0.95,
+                evidence=evidence + check["issues"],
+                limitations=limitations,
+                remediation="Check Wi-Fi or Ethernet, then run the diagnostic again.",
+            )
+        return diagnostic_result(
+            scenario=scenario,
+            status="unknown",
+            answer="The current passive snapshot does not show a connection loss.",
+            confidence=None,
+            evidence=evidence,
+            limitations=limitations + ["historical_outage_not_provable_from_current_snapshot"],
+            remediation="Keep Live monitoring open or save an investigation when the problem happens.",
+        )
+
+    if scenario in ("slow-internet", "site-unavailable", "dns-problems"):
+        if not active:
+            labels = {
+                "slow-internet": "Passive evidence cannot measure internet speed or latency.",
+                "site-unavailable": "Passive evidence cannot prove whether the selected site is reachable.",
+                "dns-problems": "DNS configuration is visible, but resolver responsiveness was not tested.",
+            }
+            return diagnostic_result(
+                scenario=scenario,
+                status="unknown",
+                answer=labels[scenario],
+                confidence=None,
+                evidence=evidence,
+                limitations=limitations,
+                required_probe={
+                    "active": True,
+                    "command": f"wirescope diagnose --scenario {scenario} --active",
+                    "contacts_external_hosts": True,
+                },
+                remediation="Run the explicit active check when you are ready.",
+            )
+        quality = (check.get("active_results") or {}).get("quality") or {}
+        evidence.append({"type": "active_quality", "value": quality, "evidence_ids": []})
+        # Answer the selected question from its actual stages. A high aggregate
+        # score cannot turn a failed resolver or HTTPS check into a healthy one.
+        stages: Tuple[str, ...] = ("dns",) if scenario == "dns-problems" else ("dns", "tls", "http")
+        if scenario == "slow-internet":
+            stages = ("ping",) + stages
+        results = [quality.get(stage) for stage in stages]
+        failed = any(isinstance(item, dict) and item.get("ok") is False for item in results)
+        complete = all(isinstance(item, dict) and isinstance(item.get("ok"), bool) for item in results)
+        score = quality.get("score")
+        degraded = failed or (
+            scenario == "slow-internet" and isinstance(score, (int, float)) and score < 75
+        )
+        if not complete and not failed:
+            return diagnostic_result(
+                scenario=scenario, status="unknown", confidence=None,
+                answer="The active check did not return enough evidence to answer this question.",
+                evidence=evidence + check["issues"],
+                limitations=["active_probe_incomplete", "result_applies_to_selected_test_hosts"],
+                remediation="Repeat the check and inspect local capabilities.",
+            )
+        return diagnostic_result(
+            scenario=scenario,
+            status="attention" if degraded else "healthy",
+            answer=(
+                "One or more checks relevant to this question failed or reported degraded quality."
+                if degraded
+                else "The checks relevant to this question passed for the selected test hosts."
+            ),
+            confidence=0.9,
+            evidence=evidence + check["issues"],
+            limitations=["result_applies_to_selected_test_hosts"],
+            remediation="Review the DNS, latency, TLS and HTTP stages." if degraded else None,
+        )
+
+    try:
+        connections = adapter.connections()
+        vpn = adapter.vpn_status()
+    except Exception as exc:
+        return diagnostic_result(
+            scenario=scenario,
+            status="unknown",
+            answer="The connection sensor is unavailable, so WireScope cannot answer safely.",
+            confidence=None,
+            evidence=evidence,
+            limitations=limitations + ["connection_sensor_unavailable"],
+            remediation=str(exc)[:512],
+        )
+    groups = connection_groups(connections, vpn)
+
+    if scenario == "app-network":
+        remote = [item for item in groups if item["classification"] != "local"]
+        evidence.extend(remote[:100])
+        if not remote:
+            return diagnostic_result(
+                scenario=scenario,
+                status="unknown",
+                answer="No remote application activity is visible in the current snapshot.",
+                confidence=None,
+                evidence=evidence,
+                limitations=limitations + ["short_lived_connections_may_be_missed"],
+                remediation="Keep Live monitoring open while using the application you want to inspect.",
+            )
+        applications = sorted({str(item["application"]) for item in remote})
+        return diagnostic_result(
+            scenario=scenario,
+            status="observed",
+            answer=f"{len(applications)} applications currently have observed remote network paths.",
+            confidence=0.95,
+            evidence=evidence,
+            limitations=limitations + ["per_application_throughput_not_attributed"],
+        )
+
+    if scenario == "vpn-bypass":
+        if not vpn.get("active"):
+            return diagnostic_result(
+                scenario=scenario,
+                status="unknown",
+                answer="No active VPN interface is visible, so VPN bypass cannot be evaluated.",
+                confidence=None,
+                evidence=evidence,
+                limitations=limitations,
+                remediation="Connect the VPN and run the diagnostic again.",
+            )
+        direct = [item for item in groups if item["classification"] == "direct" and item.get("endpoint")]
+        evidence.extend(direct[:100])
+        if direct:
+            return diagnostic_result(
+                scenario=scenario,
+                status="attention",
+                answer=f"{len(direct)} remote application paths appear direct while a VPN interface is active.",
+                confidence=0.65,
+                evidence=evidence,
+                limitations=limitations + ["split_tunnel_may_be_intentional", "route_is_snapshot_based"],
+                remediation="Review the listed applications and the VPN split-tunnel policy before treating this as a leak.",
+            )
+        unknown = [item for item in groups if item["classification"] == "unknown"]
+        return diagnostic_result(
+            scenario=scenario,
+            status="unknown" if unknown else "healthy",
+            answer=(
+                "Some remote paths could not be classified, so WireScope cannot prove that all traffic used the VPN."
+                if unknown
+                else "No observed remote direct paths were found while the VPN was active."
+            ),
+            confidence=None if unknown else 0.75,
+            evidence=evidence + unknown[:100],
+            limitations=limitations + (["unclassified_remote_paths"] if unknown else ["short_lived_connections_may_be_missed"]),
+        )
+
+    public_listeners = [
+        item
+        for item in connections
+        if str(getattr(item, "state", "")).upper() == "LISTEN"
+        and str(getattr(getattr(item, "local", None), "host", "")) in ("*", "0.0.0.0", "::")
+    ]
+    listener_evidence = [
+        {
+            "type": "public_listener",
+            "application": item.process,
+            "pid": item.pid,
+            "local": item.local.display(),
+            "evidence_ids": [],
+        }
+        for item in public_listeners[:100]
+    ]
+    return diagnostic_result(
+        scenario=scenario,
+        status="attention" if listener_evidence else "unknown",
+        answer=(
+            f"{len(listener_evidence)} services are listening on all visible interfaces."
+            if listener_evidence
+            else "No obvious public listeners were found, but unusual activity cannot be ruled out from one snapshot."
+        ),
+        confidence=0.9 if listener_evidence else None,
+        evidence=evidence + listener_evidence,
+        limitations=limitations + ["unexpectedness_requires_user_baseline"],
+        remediation="Confirm that each listener is expected and protected by the macOS firewall." if listener_evidence else "Build a baseline or record a longer investigation.",
+    )
